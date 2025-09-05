@@ -185,15 +185,14 @@ ssize_t TcpConn::isend(const char *buf, size_t len) {
     while (len > sended) {
         ssize_t wd = writeImp(channel_->fd(), buf + sended, len - sended);
         trace("channel %lld fd %d write %ld bytes", (long long) channel_->id(), channel_->fd(), wd);
+
         if (wd > 0) {
-            sended += wd;
+            sended += static_cast<size_t>(wd);
             continue;
         } else if (wd == -1 && errno == EINTR) {
             continue;
         } else if (wd == -1 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            if (!channel_->writeEnabled()) {
-                channel_->enableWrite(true);
-            }
+            if (!channel_->writeEnabled()) channel_->enableWrite(true);
             break;
         } else {
             error("write error: channel %lld fd %d wd %ld %d %s", (long long) channel_->id(), channel_->fd(), wd, errno, strerror(errno));
